@@ -7,6 +7,19 @@ class StockLot(models.Model):
     def _public_fabric_job_source_domain(self):
         return super()._public_fabric_job_source_domain() | fields.Domain("mrp_production_id", "!=", False)
 
+    def _public_fabric_origin_jobs(self):
+        self.ensure_one()
+        # A public request's current company can differ from the QR's company.
+        lot = self.with_context(allowed_company_ids=self.company_id.ids)
+        origins = lot.nexblo_input_lot_ids.filtered_domain([("company_id", "=", lot.company_id.id)])
+        if not origins:
+            return super()._public_fabric_origin_jobs()
+        return self.env["connector.fabric.queue"].search(
+            lot._confirmed_fabric_jobs_domain() & origins._public_fabric_job_source_domain()
+            & fields.Domain("stock_lot_id", "in", origins.ids),
+            order="id desc",
+        )
+
     nexblo_move_line_ids = fields.One2many("stock.move.line", "lot_id", readonly=True)
     nexblo_input_lot_ids = fields.Many2many(
         "stock.lot", "nexblo_mrp_input_lot_rel", "lot_id", "input_lot_id",

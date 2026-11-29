@@ -49,20 +49,26 @@ class StockLot(models.Model):
     def _public_fabric_job_source_domain(self):
         return fields.Domain("stock_picking_id", "!=", False)
 
-    def _confirmed_fabric_public_jobs_domain(self):
+    def _confirmed_fabric_jobs_domain(self):
         self.ensure_one()
-        movement = fields.Domain("stock_lot_id", "=", self.id) & self._public_fabric_job_source_domain()
-        certificate = fields.Domain([
-            ("stock_evidence_id.lot_id", "=", self.id),
-            ("stock_evidence_id.fabric_event_type", "=", "quality_certificate_recorded"),
-        ])
         return fields.Domain([
             ("company_id", "=", self.company_id.id),
             ("state", "=", "valid"),
             ("validation_code", "=", 0),
             ("tx_id", "!=", False),
             ("block_number", "!=", False),
-        ]) & (movement | certificate)
+        ])
+
+    def _confirmed_fabric_public_jobs_domain(self):
+        movement = fields.Domain("stock_lot_id", "=", self.id) & self._public_fabric_job_source_domain()
+        certificate = fields.Domain([
+            ("stock_evidence_id.lot_id", "=", self.id),
+            ("stock_evidence_id.fabric_event_type", "=", "quality_certificate_recorded"),
+        ])
+        return self._confirmed_fabric_jobs_domain() & (movement | certificate)
+
+    def _public_fabric_origin_jobs(self):
+        return self.env["connector.fabric.queue"]
 
     fabric_publication_ids = fields.One2many(
         "stock.lot.fabric.publication", "lot_id", groups="base.group_system",

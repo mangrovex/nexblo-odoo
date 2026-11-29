@@ -7,12 +7,36 @@
                 <meta name="robots" content="noindex,nofollow"/>
                 <title>Historial de trazabilidad | Nexblo</title>
                 <link rel="stylesheet" href="/stock_lot_evidence_fabric/static/src/css/public_lot.css"/>
+                <script t-if="auto_verify" src="/stock_lot_evidence_fabric/static/src/js/public_lot_recheck.js" defer="defer"></script>
             </head>
             <body>
                 <main>
                     <p class="brand">Nexblo</p>
                     <h1>Historial de trazabilidad</h1>
                     <p>Eventos de este lote confirmados en Hyperledger Fabric. Puedes contrastar cada registro con el ledger.</p>
+                    <form t-if="has_events or pdf_ref" method="post" t-att-action="lot_url + '?page=' + str(page) + '#resumen-fabric'" t-att-data-auto-verify="'1' if auto_verify else None">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input t-if="pdf_ref" type="hidden" name="pdf_ref" t-att-value="pdf_ref"/>
+                        <button type="submit" name="verify_all" value="1">Verificar toda la trazabilidad en Fabric</button>
+                        <p t-if="auto_verify" id="verificando-fabric" role="status" hidden="hidden">Consultando Fabric…</p>
+                    </form>
+                    <section t-if="summary is not None" id="resumen-fabric" class="verification-summary" aria-labelledby="resumen-titulo">
+                        <h2 id="resumen-titulo">Resultado de la verificación</h2>
+                        <p role="status"><strong><t t-out="summary['confirmed']"/> de <t t-out="summary['total']"/></strong> eventos confirmados en Fabric.</p>
+                        <p t-if="certificate_comparison" id="comparacion-certificado" role="status">
+                            <strong t-out="certificate_comparison['text']"/>
+                            <br/>Fecha de la verificación del PDF <t t-out="certificate_comparison['date']"/>.
+                        </p>
+                        <p t-if="pdf_url"><a class="pdf-download" t-att-href="pdf_url">Descargar resumen en PDF</a></p>
+                        <ul>
+                            <li t-foreach="summary['rows']" t-as="check">
+                                <strong t-out="check['kind']"/>
+                                <span t-if="check['alias']"> · Origen <code t-out="check['alias']"/></span>
+                                <t t-if="check['day']"> · <time t-att-datetime="check['day']" t-out="check['day']"/> UTC</t>
+                                <span t-att-class="'verified check-status' if check['status'] in ('verified', 'certificate_current') else 'check-status'" t-out="check['status_label']"/>
+                            </li>
+                        </ul>
+                    </section>
                     <p t-if="not rows">No hay eventos confirmados para mostrar.</p>
                     <ol>
                         <li t-foreach="rows" t-as="row" t-att-id="'evento-' + row['event']">
@@ -22,7 +46,29 @@
                             <t t-if="row['origins']">
                                 <p>Lotes de origen · referencias de este QR</p>
                                 <ul>
-                                    <li t-foreach="row['origins']" t-as="origin" t-key="origin"><code t-out="origin"/></li>
+                                    <li t-foreach="row['origins']" t-as="origin">
+                                        <details class="origin" t-att-open="any(ev['handle'] in verification for ev in origin['evidence']) or None">
+                                            <summary>Lote de origen <code t-out="origin['alias']"/></summary>
+                                            <p t-if="not origin['evidence']">Aún no hay registros de recepción o calidad disponibles para este origen.</p>
+                                            <ol>
+                                                <li t-foreach="origin['evidence']" t-as="evidence" t-att-id="'origen-' + evidence['handle']">
+                                                    <h3 t-out="evidence['kind']"/>
+                                                    <p><time t-att-datetime="evidence['day']" t-out="evidence['day']"/> UTC</p>
+                                                    <p t-if="evidence['private_quality']">La medición y el resultado se mantienen en el registro privado de la empresa.</p>
+                                                    <form method="post" t-att-action="lot_url + '?page=' + str(page) + '#origen-' + evidence['handle']">
+                                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                        <input type="hidden" name="event" t-att-value="row['event']"/>
+                                                        <input type="hidden" name="origin" t-att-value="evidence['handle']"/>
+                                                        <button type="submit">Verificar en Fabric</button>
+                                                    </form>
+                                                    <t t-set="result" t-value="verification.get(evidence['handle'])"/>
+                                                    <p class="verified" t-if="result == 'verified'" role="status">Verificado en Fabric. El evento y su vínculo con la transformación coinciden con el ledger.</p>
+                                                    <p t-if="result == 'unavailable'" role="status">Fabric no está disponible para verificar en este momento. Intenta nuevamente.</p>
+                                                    <p t-if="result == 'mismatch'" role="status">La comprobación en Fabric no coincide con el registro de Nexblo.</p>
+                                                </li>
+                                            </ol>
+                                        </details>
+                                    </li>
                                 </ul>
                             </t>
                             <form method="post" t-att-action="lot_url + '?page=' + str(page) + '#evento-' + row['event']">

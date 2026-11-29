@@ -78,7 +78,7 @@ class FabricQueue(models.Model):
             if not cron._commit_progress(1):
                 break
 
-    def _gateway_call(self, endpoint, body):
+    def _gateway_call(self, endpoint, body, *, timeout=(3, 24)):
         config = company_gateway(self.company_id.id)
         if not config or config["channel"] != self.channel:
             raise GatewayUnavailable("Configuración del Gateway ausente o canal diferente.")
@@ -87,7 +87,7 @@ class FabricQueue(models.Model):
                 config["url"].rstrip("/") + "/" + endpoint,
                 headers={"Authorization": "Bearer " + config["token"]},
                 json=body,
-                timeout=(3, 24),
+                timeout=timeout,
                 allow_redirects=False,
             )
             if response.status_code != 200:

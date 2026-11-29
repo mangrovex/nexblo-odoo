@@ -7,6 +7,15 @@ h2 { font-size: 1.15rem; margin: 0; }
 ol { list-style: none; padding: 0; }
 main > ol > li { padding: 1rem; margin-block: .7rem; border: 1px solid GrayText; border-radius: .6rem; }
 li > ul { margin-block-end: 1rem; }
+.origin { margin-block: .5rem; }
+.origin summary { cursor: pointer; overflow-wrap: anywhere; }
+.origin li { border-inline-start: 1px solid GrayText; margin-block: .8rem; padding-inline-start: .75rem; }
+.origin h3 { font-size: 1rem; margin: 0; }
+.verification-summary { margin-block: 1rem; padding: 1rem; border: 1px solid GrayText; border-radius: .6rem; }
+.verification-summary ul { list-style: none; padding: 0; margin: 0; }
+.verification-summary li { padding-block: .6rem; border-top: 1px solid GrayText; overflow-wrap: anywhere; }
+.check-status { display: block; }
+.pdf-download { display: inline-block; padding: .45rem .8rem; border: 1px solid currentColor; border-radius: .35rem; }
 button { font: inherit; padding: .45rem .8rem; cursor: pointer; }
 .verified { font-weight: 700; }
 nav a { margin-inline-end: 1rem; }
