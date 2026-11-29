@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="stock_lot_evidence_fabric.NexbloRetrySummary">
+        <Dialog title.translate="Resumen del reintento Nexblo" size="'lg'">
+            <p class="d-flex flex-wrap gap-3">
+                <span>Impresiones completadas <strong t-esc="counts.printed"/></span>
+                <span>Nuevos fallos <strong t-esc="counts.failed"/></span>
+                <span>Por confirmar <strong t-esc="counts.waiting"/></span>
+                <span>Omitidas <strong t-esc="counts.skipped"/></span>
+            </p>
+            <p t-if="state.connectionError" class="alert alert-warning">
+                No se pudieron consultar los resultados. Odoo volverá a intentarlo.
+            </p>
+            <p t-if="state.retryError" class="alert alert-warning">
+                Odoo no pudo preparar el reintento. Comprueba la conexión y vuelve a intentarlo.
+            </p>
+            <div t-if="state.attempts.length" class="table-responsive">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Transferencia</th><th>Intento original</th><th>Nuevo intento</th><th>Resultado</th><th>Motivo</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="state.attempts" t-as="attempt" t-key="attempt.id">
+                            <td t-esc="attempt.transfer"/>
+                            <td>#<t t-esc="attempt.original"/></td>
+                            <td>#<t t-esc="attempt.id"/></td>
+                            <td t-att-class="{'text-danger': attempt.state === 'failed', 'text-success': attempt.state === 'printed'}">
+                                <t t-esc="outcome(attempt)[0]"/>
+                                <span t-if="attempt.retryId" class="d-block text-muted">Reintentada como #<t t-esc="attempt.retryId"/></span>
+                            </td>
+                            <td t-esc="reason(attempt)"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <t t-if="state.skipped.length">
+                <h5>Intentos omitidos</h5>
+                <ul class="mb-0">
+                    <li t-foreach="state.skipped" t-as="reason" t-key="reason_index" t-esc="reason"/>
+                </ul>
+            </t>
+            <t t-set-slot="footer">
+                <button t-if="failedAttempts.length || state.retrying" type="button" class="btn btn-primary"
+                        t-att-disabled="state.retrying" t-on-click="retryFailed">
+                    Reintentar fallidas (<t t-esc="failedAttempts.length"/>)
+                </button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Cerrar</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

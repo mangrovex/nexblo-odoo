@@ -1,0 +1,11 @@
+{
+  "name": "nexblo-fabric-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {"start": "node server.cjs"},
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.0",
+    "@hyperledger/fabric-gateway": "1.13.0",
+    "@hyperledger/fabric-protos": "^0.3.0"
+  }
+}

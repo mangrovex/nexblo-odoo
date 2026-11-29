@@ -1,0 +1,7 @@
+<odoo>
+    <record id="rule_fabric_queue_company" model="ir.rule">
+        <field name="name">Fabric: cola por compañía activa</field>
+        <field name="model_id" ref="model_connector_fabric_queue"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

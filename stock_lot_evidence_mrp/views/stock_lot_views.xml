@@ -1,0 +1,21 @@
+<odoo>
+    <record id="view_stock_lot_nexblo_manufacturing" model="ir.ui.view">
+        <field name="name">stock.lot.form.nexblo.manufacturing</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <group name="description" position="before">
+                <group string="Genealogía de fabricación"
+                       groups="stock.group_stock_user"
+                       invisible="not nexblo_input_lot_ids and not nexblo_output_lot_ids">
+                    <field name="nexblo_input_lot_ids" readonly="1" invisible="not nexblo_input_lot_ids">
+                        <list><field name="name"/><field name="product_id"/></list>
+                    </field>
+                    <field name="nexblo_output_lot_ids" readonly="1" invisible="not nexblo_output_lot_ids">
+                        <list><field name="name"/><field name="product_id"/></list>
+                    </field>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

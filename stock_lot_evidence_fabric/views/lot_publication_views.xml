@@ -1,0 +1,22 @@
+<odoo>
+    <record id="view_stock_lot_form_fabric_qr" model="ir.ui.view">
+        <field name="name">stock.lot.form.fabric.qr</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='main_group']" position="after">
+                <group name="nexblo_publication" string="QR Nexblo" groups="stock.group_stock_manager"
+                       invisible="not company_id">
+                    <button name="action_publish_fabric_qr" type="object" string="Publicar QR"
+                            class="btn-primary" invisible="fabric_public_url"/>
+                    <field name="fabric_public_url" widget="url" readonly="1" invisible="not fabric_public_url"/>
+                    <field name="fabric_public_qr" widget="image" options="{'size': [160, 160]}"
+                           readonly="1" invisible="not fabric_public_url"/>
+                    <button name="action_revoke_fabric_qr" type="object" string="Revocar enlace"
+                            confirm="El QR actual dejará de funcionar." invisible="not fabric_public_url"/>
+                    <div colspan="2">Quien tenga el QR podrá consultar los movimientos confirmados del lote.</div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

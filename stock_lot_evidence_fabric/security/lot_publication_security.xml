@@ -1,0 +1,17 @@
+<odoo>
+    <record id="rule_fabric_lot_publication_company" model="ir.rule">
+        <field name="name">Nexblo: publicación por compañía activa</field>
+        <field name="model_id" ref="model_stock_lot_fabric_publication"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_nexblo_label_print_log_company" model="ir.rule">
+        <field name="name">Nexblo: historial de impresión por compañía activa</field>
+        <field name="model_id" ref="model_stock_nexblo_label_print_log"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_nexblo_retry_batch_owner" model="ir.rule">
+        <field name="name">Nexblo: lotes propios de compañías activas</field>
+        <field name="model_id" ref="model_stock_nexblo_retry_batch"/>
+        <field name="domain_force">[('user_id', '=', user.id), ('company_ids', 'not any', [('id', 'not in', company_ids)])]</field>
+    </record>
+</odoo>

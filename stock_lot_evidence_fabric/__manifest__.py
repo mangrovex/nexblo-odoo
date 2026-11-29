@@ -1,0 +1,28 @@
+{
+    "name": "Nexblo: Evidencias de lotes en Fabric",
+    "summary": "Envía evidencias de Inventario por la cola de Fabric Gateway",
+    "version": "19.0.18.0.0",
+    "category": "Inventory/Inventory",
+    "author": "MangroveX, Manexware",
+    "maintainer": "Manexware",
+    "website": "https://mangrovex.github.io/nexblo/",
+    "license": "LGPL-3",
+    "depends": ["stock_lot_evidence", "connector_fabric_gateway", "mail"],
+    "external_dependencies": {"python": ["PIL", "reportlab"]},
+    "data": [
+        "security/lot_publication_security.xml",
+        "security/ir.model.access.csv",
+        "views/stock_lot_evidence_views.xml",
+        "views/stock_movement_views.xml",
+        "views/label_print_log_views.xml",
+        "views/lot_publication_views.xml",
+        "views/public_lot_templates.xml",
+        "report/nexblo_lot_label.xml",
+    ],
+    "assets": {"web.assets_backend": [
+        "stock_lot_evidence_fabric/static/src/js/label_print_report.js",
+        "stock_lot_evidence_fabric/static/src/js/retry_summary.js",
+        "stock_lot_evidence_fabric/static/src/xml/retry_summary.xml",
+    ]},
+    "installable": True,
+}

@@ -1,0 +1,35 @@
+<odoo>
+    <record id="view_stock_lot_evidence_fabric_form" model="ir.ui.view">
+        <field name="name">stock.lot.evidence.form.fabric</field>
+        <field name="model">stock.lot.evidence</field>
+        <field name="inherit_id" ref="stock_lot_evidence.view_stock_lot_evidence_form"/>
+        <field name="arch" type="xml">
+            <field name="document" position="before">
+                <field name="fabric_event_type"/>
+            </field>
+            <xpath expr="//field[@name='event_json']" position="after">
+                <separator string="Hyperledger Fabric"/>
+                <field name="fabric_state"/>
+                <field name="fabric_tx_id" invisible="not fabric_tx_id"/>
+                <field name="fabric_block" invisible="fabric_state not in ['valid', 'invalid']"/>
+                <field name="fabric_validation_code" invisible="fabric_state not in ['valid', 'invalid']"/>
+                <field name="fabric_confirmed_at" invisible="not fabric_confirmed_at"/>
+                <field name="fabric_error" invisible="not fabric_error"/>
+                <button name="action_queue_fabric_evidence" type="object" string="Poner en cola / Reintentar"
+                        invisible="fabric_state not in ['local', 'failed']" groups="stock.group_stock_manager"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_stock_lot_evidence_fabric_list" model="ir.ui.view">
+        <field name="name">stock.lot.evidence.list.fabric</field>
+        <field name="model">stock.lot.evidence</field>
+        <field name="inherit_id" ref="stock_lot_evidence.view_stock_lot_evidence_list"/>
+        <field name="arch" type="xml">
+            <field name="sha256" position="after">
+                <field name="fabric_event_type"/>
+                <field name="fabric_state"/>
+                <field name="fabric_block" optional="hide"/>
+            </field>
+        </field>
+    </record>
+</odoo>

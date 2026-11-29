@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_stock_lot_evidence_list" model="ir.ui.view">
+        <field name="name">stock.lot.evidence.list</field>
+        <field name="model">stock.lot.evidence</field>
+        <field name="arch" type="xml">
+            <list string="Evidencias Nexblo">
+                <field name="lot_reference"/>
+                <field name="document_name"/>
+                <field name="sha256"/>
+                <field name="create_date" string="Registro en Odoo"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_stock_lot_evidence_form" model="ir.ui.view">
+        <field name="name">stock.lot.evidence.form</field>
+        <field name="model">stock.lot.evidence</field>
+        <field name="arch" type="xml">
+            <form string="Evidencia Nexblo" edit="0" delete="0" duplicate="0">
+                <sheet>
+                    <div class="alert alert-info" role="status">
+                        La evidencia queda preparada en Odoo para una integración posterior con Hyperledger Fabric.
+                    </div>
+                    <group>
+                        <field name="lot_id" readonly="context.get('default_lot_id')" options="{'no_create': True}"/>
+                        <field name="document_name" invisible="1"/>
+                        <field name="document" filename="document_name" options="{'accepted_file_extensions': '.pdf'}"/>
+                    </group>
+                    <group invisible="not event_uuid">
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="lot_reference"/>
+                        <field name="event_uuid"/>
+                        <field name="sha256"/>
+                        <field name="event_json" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_stock_lot_form_nexblo" model="ir.ui.view">
+        <field name="name">stock.lot.form.nexblo</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_nexblo_evidence" type="object" class="oe_stat_button"
+                        icon="fa-link" string="Evidencias Nexblo" groups="stock.group_stock_manager"
+                        invisible="not company_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

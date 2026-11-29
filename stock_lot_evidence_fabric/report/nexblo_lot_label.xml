@@ -1,0 +1,62 @@
+<odoo>
+    <record id="paperformat_nexblo_lot_label" model="report.paperformat">
+        <field name="name">Nexblo 75 × 40 mm</field>
+        <field name="format">custom</field>
+        <field name="page_width">75</field>
+        <field name="page_height">40</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">0</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="disable_shrinking" eval="True"/>
+        <field name="dpi">96</field>
+    </record>
+    <record id="action_report_nexblo_lot_label" model="ir.actions.report">
+        <field name="name">Etiquetas de lote Nexblo</field>
+        <field name="model">stock.lot</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_lot_evidence_fabric.report_nexblo_lot_label</field>
+        <field name="paperformat_id" ref="paperformat_nexblo_lot_label"/>
+        <field name="group_ids" eval="[Command.link(ref('stock.group_stock_manager'))]"/>
+    </record>
+    <record id="action_report_nexblo_transfer_labels" model="ir.actions.report">
+        <field name="name">Etiquetas Nexblo de la transferencia</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock_lot_evidence_fabric.report_nexblo_transfer_labels</field>
+        <field name="paperformat_id" ref="paperformat_nexblo_lot_label"/>
+        <field name="group_ids" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+    </record>
+    <template id="report_nexblo_transfer_labels">
+        <t t-call="stock_lot_evidence_fabric.report_nexblo_lot_label"/>
+    </template>
+    <template id="report_nexblo_lot_label">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="lot">
+                <div class="article" t-att-data-oe-model="lot._name" t-att-data-oe-id="lot.id"
+                     t-att-style="'page-break-after: always;' if not lot_last else ''">
+                    <table style="width: 100%; table-layout: fixed; color: #000; font-family: sans-serif;">
+                        <tr>
+                            <td style="padding: 3mm 0 0 3mm; vertical-align: top;">
+                                <div style="font-size: 12pt; font-weight: bold;">Nexblo</div>
+                                <div style="height: 6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 8pt;"
+                                     t-out="lot.product_id.name"/>
+                                <div style="height: 10mm; overflow: hidden; word-wrap: break-word; font-size: 9pt; font-weight: bold;">
+                                    Lote <span t-field="lot.name"/>
+                                </div>
+                                <img t-if="barcodes.get(lot.id)" t-att-src="image_data_uri(barcodes[lot.id])"
+                                     alt="Código de barras del lote" style="width: 37mm; height: 8mm; display: block;"/>
+                            </td>
+                            <td style="width: 32mm; padding: 2mm 2mm 0 0; text-align: center; vertical-align: top;">
+                                <img t-att-src="image_data_uri(lot.fabric_public_qr)"
+                                     alt="QR del historial Nexblo" style="display: block; width: 29mm; height: 29mm;"/>
+                                <div style="font-size: 7pt; line-height: 1.1;">Escanea el historial</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
