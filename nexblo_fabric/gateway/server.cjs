@@ -145,7 +145,13 @@ const server = http.createServer(async (req, res) => {
         contract.newProposal('GetEvent', {arguments: [eventId]}).evaluate(deadline(5000)),
       ]);
       const json = Buffer.from(data).toString('utf8');
-      send(res, 200, {...receipt(status), event: json ? JSON.parse(json) : null});
+      const event = json ? JSON.parse(json) : null;
+      const result = {...receipt(status), event};
+      if (body.certificateStatus === true && status.successful && event?.eventType === 'quality_certificate_recorded') {
+        const certificate = await contract.newProposal('GetCertificateStatus', {arguments: [eventId]}).evaluate(deadline(5000));
+        result.certificateStatus = JSON.parse(Buffer.from(certificate).toString('utf8'));
+      }
+      send(res, 200, result);
       return;
     }
     const {transactionId, envelope, seal} = body;

@@ -1,0 +1,12 @@
+<odoo>
+    <record id="quality_point_form_nexblo_receipt" model="ir.ui.view">
+        <field name="name">quality.point.form.nexblo.receipt</field>
+        <field name="model">quality.point</field>
+        <field name="inherit_id" ref="quality_control.quality_point_view_form_inherit_quality_control"/>
+        <field name="arch" type="xml">
+            <field name="measure_on" position="after">
+                <field name="nexblo_receipt_evidence" groups="quality.group_quality_manager"/>
+            </field>
+        </field>
+    </record>
+</odoo>

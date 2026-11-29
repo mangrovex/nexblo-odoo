@@ -1,7 +1,7 @@
 {
     "name": "Nexblo: Evidencias de lotes en Fabric",
     "summary": "Envía evidencias de Inventario por la cola de Fabric Gateway",
-    "version": "19.0.18.0.0",
+    "version": "19.0.22.0.0",
     "category": "Inventory/Inventory",
     "author": "MangroveX, Manexware",
     "maintainer": "Manexware",

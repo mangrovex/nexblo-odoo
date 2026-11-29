@@ -11,18 +11,6 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 
-def confirmed_movement_domain(lot, company):
-    return [
-        ("stock_lot_id", "=", lot.id),
-        ("company_id", "=", company.id),
-        ("stock_picking_id", "!=", False),
-        ("state", "=", "valid"),
-        ("validation_code", "=", 0),
-        ("tx_id", "!=", False),
-        ("block_number", "!=", False),
-    ]
-
-
 def qr_png(value):
     qr = QRCode(None, QRErrorCorrectLevel.M)
     qr.addData(value)
@@ -52,11 +40,29 @@ class StockLotFabricPublication(models.Model):
 
     def _confirmed_jobs_domain(self):
         self.ensure_one()
-        return confirmed_movement_domain(self.lot_id, self.company_id)
+        return self.lot_id._confirmed_fabric_public_jobs_domain()
 
 
 class StockLot(models.Model):
     _inherit = "stock.lot"
+
+    def _public_fabric_job_source_domain(self):
+        return fields.Domain("stock_picking_id", "!=", False)
+
+    def _confirmed_fabric_public_jobs_domain(self):
+        self.ensure_one()
+        movement = fields.Domain("stock_lot_id", "=", self.id) & self._public_fabric_job_source_domain()
+        certificate = fields.Domain([
+            ("stock_evidence_id.lot_id", "=", self.id),
+            ("stock_evidence_id.fabric_event_type", "=", "quality_certificate_recorded"),
+        ])
+        return fields.Domain([
+            ("company_id", "=", self.company_id.id),
+            ("state", "=", "valid"),
+            ("validation_code", "=", 0),
+            ("tx_id", "!=", False),
+            ("block_number", "!=", False),
+        ]) & (movement | certificate)
 
     fabric_publication_ids = fields.One2many(
         "stock.lot.fabric.publication", "lot_id", groups="base.group_system",
@@ -107,9 +113,9 @@ class StockLot(models.Model):
         if not existing_sudo or existing_sudo.company_id != self.company_id:
             values = {"lot_id": self.id, "company_id": self.company_id.id, "token": secrets.token_hex(32)}
             if not validated_movement and not self.env["connector.fabric.queue"].sudo().search_count(
-                confirmed_movement_domain(self, self.company_id), limit=1,
+                self._confirmed_fabric_public_jobs_domain(), limit=1,
             ):
-                raise UserError(_("El lote necesita al menos un movimiento confirmado en Fabric antes de publicar el QR."))
+                raise UserError(_("El lote necesita al menos un evento confirmado en Fabric antes de publicar el QR."))
             if existing_sudo:
                 existing_sudo.write(values)
             else:

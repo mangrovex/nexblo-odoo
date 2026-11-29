@@ -12,18 +12,34 @@
                 <main>
                     <p class="brand">Nexblo</p>
                     <h1>Historial de trazabilidad</h1>
-                    <p>Recepciones y despachos de este lote con un recibo válido en Hyperledger Fabric. Puedes contrastar cada registro con el ledger.</p>
-                    <p t-if="not rows">No hay movimientos confirmados para mostrar.</p>
+                    <p>Eventos de este lote confirmados en Hyperledger Fabric. Puedes contrastar cada registro con el ledger.</p>
+                    <p t-if="not rows">No hay eventos confirmados para mostrar.</p>
                     <ol>
                         <li t-foreach="rows" t-as="row" t-att-id="'evento-' + row['event']">
                             <h2 t-out="row['kind']"/>
                             <p><time t-att-datetime="row['day']" t-out="row['day']"/> UTC · Bloque <t t-out="row['block']"/></p>
+                            <p t-if="row['private_quality']">La medición y el resultado se mantienen en el registro privado de la empresa.</p>
+                            <t t-if="row['origins']">
+                                <p>Lotes de origen · referencias de este QR</p>
+                                <ul>
+                                    <li t-foreach="row['origins']" t-as="origin" t-key="origin"><code t-out="origin"/></li>
+                                </ul>
+                            </t>
                             <form method="post" t-att-action="lot_url + '?page=' + str(page) + '#evento-' + row['event']">
                                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <input type="hidden" name="event" t-att-value="row['event']"/>
-                                <button type="submit">Verificar en Fabric</button>
+                                <button t-if="row['certificate']" type="submit">Verificar estado del certificado en Fabric</button>
+                                <button t-else="" type="submit">Verificar en Fabric</button>
                             </form>
-                            <p class="verified" t-if="row['verification'] == 'verified'" role="status">Verificado en Fabric. La huella y el recibo coinciden con el ledger.</p>
+                            <p class="verified" t-if="row['verification'] == 'verified'" role="status">
+                                Verificado en Fabric.
+                                <t t-if="row['origins']">Los lotes de origen y el recibo coinciden con el ledger.</t>
+                                <t t-else="">La huella y el recibo coinciden con el ledger.</t>
+                            </p>
+                            <p class="verified" t-if="row['verification'] == 'certificate_current'" role="status">Verificado en Fabric. Certificado vigente.</p>
+                            <p t-if="row['verification'] == 'certificate_expired'" role="status">Verificado en Fabric. Certificado vencido.</p>
+                            <p t-if="row['verification'] == 'certificate_revoked'" role="status">Verificado en Fabric. Certificado revocado.</p>
+                            <p t-if="row['verification'] == 'certificate_unknown'" role="status">Verificado en Fabric. Certificado sin fecha de vigencia registrada.</p>
                             <p t-if="row['verification'] == 'unavailable'" role="status">Fabric no está disponible para verificar en este momento. Intenta nuevamente.</p>
                             <p t-if="row['verification'] == 'mismatch'" role="status">La comprobación en Fabric no coincide con el registro de Nexblo.</p>
                         </li>

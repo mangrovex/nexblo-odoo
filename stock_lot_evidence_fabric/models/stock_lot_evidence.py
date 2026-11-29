@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import uuid
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -15,10 +16,64 @@ class FabricQueue(models.Model):
     _inherit = "connector.fabric.queue"
 
     stock_evidence_id = fields.Many2one("stock.lot.evidence", ondelete="restrict", check_company=True, index=True)
+    certificate_revocation_id = fields.Many2one("stock.lot.evidence", ondelete="restrict", check_company=True, index=True)
+    _unique_certificate_revocation = models.Constraint(
+        "UNIQUE(certificate_revocation_id)", "Ya existe una solicitud de revocación para este certificado.",
+    )
+
+    def _verify_public_fabric_evidence(self):
+        self.ensure_one()
+        return self.payload.get("schemaVersion") != 4
 
 
 class StockLotEvidence(models.Model):
     _inherit = "stock.lot.evidence"
+
+    certificate_valid_until = fields.Date(string="Válido hasta (UTC)")
+    certificate_revocation_state = fields.Char(compute="_compute_certificate_revocation_state", string="Revocación en Fabric")
+
+    def _compute_certificate_revocation_state(self):
+        self.check_access("read")
+        jobs = self.env["connector.fabric.queue"].sudo().search([
+            ("certificate_revocation_id", "in", self.ids), ("company_id", "in", self.env.companies.ids),
+        ])
+        labels = dict(jobs._fields["state"]._description_selection(self.env))
+        by_evidence = {job.certificate_revocation_id.id: labels[job.state] for job in jobs}
+        for evidence in self:
+            evidence.certificate_revocation_state = by_evidence.get(evidence.id, False)
+
+    def action_revoke_fabric_certificate(self):
+        self.ensure_one()
+        if not self.env.user.has_group("stock.group_stock_manager"):
+            raise UserError(_("Solo los responsables de Inventario pueden revocar certificados."))
+        self.check_access("read")
+        if self.company_id not in self.env.companies or self.fabric_event_type != "quality_certificate_recorded":
+            raise UserError(_("Selecciona un certificado de una compañía activa."))
+        self.lock_for_update(allow_referencing=True)
+        issued = self._fabric_jobs_by_evidence().get(self.id)
+        if not issued or issued.state != "valid" or issued.validation_code != 0 or not issued.tx_id or not issued.block_number:
+            raise UserError(_("Fabric debe confirmar la emisión antes de solicitar la revocación."))
+        queue_sudo = self.env["connector.fabric.queue"].sudo()
+        revocation = queue_sudo.search([("certificate_revocation_id", "=", self.id)], limit=1)
+        if revocation:
+            if revocation.state == "failed":
+                revocation.lock_for_update(allow_referencing=True)
+                revocation.write({
+                    "state": "prepared" if revocation.envelope else "queued",
+                    "attempt_count": 0, "next_attempt_at": fields.Datetime.now(),
+                })
+        else:
+            event_id = str(uuid.uuid4())
+            queue_sudo.create({
+                "company_id": issued.company_id.id, "channel": issued.channel, "event_uuid": event_id,
+                "certificate_revocation_id": self.id,
+                "payload": {
+                    "schemaVersion": 5, "eventType": "certificate_revoked", "eventId": event_id,
+                    "lotId": issued.payload["lotId"], "certificateEventId": issued.event_uuid,
+                    "recordedAt": fields.Datetime.now().isoformat(timespec="seconds") + "Z",
+                },
+            })
+        return {"type": "ir.actions.client", "tag": "reload"}
 
     fabric_event_type = fields.Selection([
         ("quality_certificate_recorded", "Certificado de calidad"),
@@ -104,18 +159,23 @@ class StockLotEvidence(models.Model):
             if not evidence.company_id or evidence.company_id not in self.env.companies:
                 raise UserError(_("La compañía de la evidencia debe estar activa."))
             anchor = fabric_lot_identifier(secret, evidence.lot_id.id)
+            expiry = (
+                evidence.certificate_valid_until
+                if evidence.fabric_event_type == "quality_certificate_recorded" else False
+            )
             pending.append({
                 "company_id": evidence.company_id.id,
                 "stock_evidence_id": evidence.id,
                 "event_uuid": evidence.event_uuid,
                 "channel": config["channel"],
                 "payload": {
-                    "schemaVersion": 1,
+                    "schemaVersion": 5 if expiry else 1,
                     "eventId": evidence.event_uuid,
                     "eventType": evidence.fabric_event_type,
                     "lotId": anchor,
                     "recordedAt": evidence.create_date.isoformat(timespec="seconds") + "Z",
                     "certificateSha256": evidence.sha256,
+                    **({"validUntil": expiry.isoformat()} if expiry else {}),
                 },
             })
         if pending:

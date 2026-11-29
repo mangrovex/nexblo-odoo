@@ -229,9 +229,61 @@ opacos, el tipo de evento y la fecha. Los nombres de los lotes y las cantidades
 permanecen en Odoo. La cola conserva el evento y su transacción preparada
 durante los reintentos y registra el resultado final del ledger.
 
-Quedan pendientes la verificación de las transformaciones en el pasaporte
-público, el vínculo de los controles de calidad y frío con la evidencia, y la
-revocación y vigencia de certificados.
+Con `stock_lot_evidence_mrp` **19.0.3.0.0** y
+`stock_lot_evidence_fabric` **19.0.19.0.0**, el QR del lote producido incluye
+sus transformaciones confirmadas. Un responsable de Inventario puede
+publicar el QR desde la ficha del lote una vez confirmada la transformación.
+Los lotes de origen se muestran como referencias exclusivas de ese enlace.
+**Verificar en Fabric** compara la lista completa de orígenes y el recibo
+con el ledger. Los códigos internos, cantidades y referencias de la orden
+de fabricación permanecen en Odoo.
+
+## Calidad y temperatura de recepción
+
+Despliega el chaincode `0.5.0` antes de instalar
+`stock_lot_evidence_quality` en Odoo Enterprise con Calidad y actualizar
+`stock_lot_evidence_fabric` a `19.0.21.0.0`. Activa **Trazabilidad automática
+Nexblo** en el producto con seguimiento por lotes. En los puntos de control
+aplicables a la recepción, selecciona **Control por cantidad** y configura
+**Evidencia Nexblo** para cada control:
+
+- **Temperatura en °C** con una prueba de medición, unidad `°C` y los límites
+  aprobados por la planta.
+- **Inspección de recepción** con una prueba de aprobación o fallo.
+
+Al validar la recepción se encola un evento por control concluido de una
+línea recibida. Odoo conserva una instantánea privada de la medición y el
+resultado con un valor aleatorio. Fabric recibe la huella de esa instantánea
+y el identificador opaco del lote. El comprador puede verificar que la
+evidencia coincide con el ledger desde el QR del lote recibido. La medición,
+el resultado y el valor aleatorio permanecen en Odoo. Un recibo válido del
+ledger confirma el registro de la evidencia, independientemente del resultado
+del control.
+
+Para medir también al despachar, configura un punto **Temperatura en °C**
+por cantidad para el tipo de operación de entrega a cliente y actualiza
+`stock_lot_evidence_quality` a `19.0.2.0.0`. El mismo QR del lote muestra
+los controles de recepción y despacho una vez confirmados en Fabric. Cada
+control se verifica por separado y las mediciones permanecen privadas.
+
+## Vigencia y revocación de certificados
+
+Despliega el chaincode `0.6.0`, reinicia el Gateway con el código actualizado
+y actualiza `stock_lot_evidence_fabric` a `19.0.22.0.0`. Al registrar un
+certificado de calidad en **Evidencias Nexblo**, indica **Válido hasta (UTC)**.
+La fecha incluye el día indicado. Los certificados que ya estaban en el
+ledger antes de incorporar vigencia se muestran sin fecha registrada.
+
+Una vez confirmada la emisión, un responsable de Inventario puede pulsar
+**Solicitar revocación / Reintentar**. Fabric conserva la emisión y registra
+la revocación por separado. El contrato acepta la revocación del mismo
+lote y de la misma organización emisora. Si el envío agota los reintentos,
+el botón vuelve a poner en cola la misma solicitud.
+
+El comprador consulta el estado con **Verificar estado del certificado en
+Fabric** desde el mismo QR. El enlace muestra vigente, vencido, revocado o
+sin fecha registrada a partir del ledger. El PDF, el nombre de archivo,
+la huella y los datos internos quedan fuera del historial público.
 
 El resumen del lote consulta cada dos segundos los intentos pendientes mientras
 permanece abierto. Distingue la confirmación de CUPS, la entrega de PDF, los

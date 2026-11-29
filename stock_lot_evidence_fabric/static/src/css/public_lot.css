@@ -5,7 +5,8 @@ main { max-width: 42rem; margin: auto; padding: 1.5rem; }
 h1 { line-height: 1.15; }
 h2 { font-size: 1.15rem; margin: 0; }
 ol { list-style: none; padding: 0; }
-li { padding: 1rem; margin-block: .7rem; border: 1px solid GrayText; border-radius: .6rem; }
+main > ol > li { padding: 1rem; margin-block: .7rem; border: 1px solid GrayText; border-radius: .6rem; }
+li > ul { margin-block-end: 1rem; }
 button { font: inherit; padding: .45rem .8rem; cursor: pointer; }
 .verified { font-weight: 700; }
 nav a { margin-inline-end: 1rem; }

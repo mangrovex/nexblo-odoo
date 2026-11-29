@@ -1,6 +1,6 @@
 {
   "name": "nexblo-lot-evidence-chaincode",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "private": true,
   "main": "contract.cjs",
   "scripts": {"start": "fabric-chaincode-node start"},

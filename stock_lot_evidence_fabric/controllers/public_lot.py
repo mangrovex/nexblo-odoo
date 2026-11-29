@@ -1,4 +1,6 @@
+import hmac
 import re
+from datetime import datetime, timezone
 
 from odoo import _, http
 from odoo.http import request
@@ -31,9 +33,18 @@ class PublicFabricLot(http.Controller):
             publication_sudo._confirmed_jobs_domain(),
             order="id desc", limit=PAGE_SIZE + 1, offset=(page - 1) * PAGE_SIZE,
         )
-        labels = {"receipt_recorded": _("Recepción"), "dispatch_recorded": _("Despacho")}
+        labels = {
+            (1, "quality_certificate_recorded"): _("Certificado de calidad"),
+            (2, "receipt_recorded"): _("Recepción"),
+            (2, "dispatch_recorded"): _("Despacho"),
+            (3, "transformation_recorded"): _("Transformación"),
+            (4, "receipt_temperature_recorded"): _("Control de temperatura en recepción"),
+            (4, "dispatch_temperature_recorded"): _("Control de temperatura en despacho"),
+            (4, "receipt_inspection_recorded"): _("Inspección de recepción"),
+            (5, "quality_certificate_recorded"): _("Certificado de calidad"),
+        }
         visible_sudo = jobs_sudo[:PAGE_SIZE].filtered(lambda job: (
-            job.payload.get("schemaVersion") == 2 and job.payload.get("eventType") in labels
+            (job.payload.get("schemaVersion"), job.payload.get("eventType")) in labels
         ))
         event_to_verify = request.httprequest.form.get("event") if request.httprequest.method == "POST" else None
         verification = {}
@@ -45,7 +56,10 @@ class PublicFabricLot(http.Controller):
 
         rows = [{
             "event": item.event_uuid,
-            "kind": labels[item.payload["eventType"]],
+            "kind": labels[item.payload["schemaVersion"], item.payload["eventType"]],
+            "origins": self._origin_aliases(item.payload, publication_sudo.token),
+            "private_quality": item.payload["schemaVersion"] == 4,
+            "certificate": item.payload["eventType"] == "quality_certificate_recorded",
             "day": item.payload["recordedAt"][:10],
             "block": item.block_number,
             "verification": verification.get(item.event_uuid),
@@ -56,14 +70,28 @@ class PublicFabricLot(http.Controller):
         }, headers=PUBLIC_HEADERS)
 
     @staticmethod
+    def _origin_aliases(payload, token):
+        if payload["schemaVersion"] != 3:
+            return []
+        inputs = payload.get("inputLotIds")
+        if not isinstance(inputs, list) or not all(
+            isinstance(lot_id, str) and re.fullmatch(r"[a-f0-9]{64}", lot_id) for lot_id in inputs
+        ):
+            return []
+        # The aliases identify origins within this QR without letting different public links be correlated.
+        return [hmac.digest(bytes.fromhex(token), bytes.fromhex(lot_id), "sha256").hex()[:20] for lot_id in inputs]
+
+    @staticmethod
     def _verify_in_fabric(job_sudo):
+        payload = job_sudo.payload
+        certificate = payload["eventType"] == "quality_certificate_recorded"
         try:
             receipt = job_sudo._gateway_call("verify", {
                 "eventId": job_sudo.event_uuid, "transactionId": job_sudo.tx_id,
+                **({"certificateStatus": True} if certificate else {}),
             })
         except GatewayUnavailable:
             return "unavailable"
-        payload = job_sudo.payload
         stored = receipt.get("event")
         if (
             receipt.get("transactionId") == job_sudo.tx_id
@@ -72,7 +100,21 @@ class PublicFabricLot(http.Controller):
             and receipt.get("blockNumber") == job_sudo.block_number
             and isinstance(stored, dict)
             and {key: stored.get(key) for key in payload} == payload
+            and job_sudo._verify_public_fabric_evidence()
         ):
+            if certificate:
+                status = receipt.get("certificateStatus")
+                if (
+                    not isinstance(status, dict) or type(status.get("revoked")) is not bool
+                    or "validUntil" not in status or status["validUntil"] != payload.get("validUntil")
+                ):
+                    return "mismatch"
+                if status["revoked"]:
+                    return "certificate_revoked"
+                if not status["validUntil"]:
+                    return "certificate_unknown"
+                today = datetime.now(timezone.utc).date().isoformat()
+                return "certificate_current" if status["validUntil"] >= today else "certificate_expired"
             return "verified"
         return "mismatch"
 

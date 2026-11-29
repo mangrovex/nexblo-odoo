@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <field name="document" position="before">
                 <field name="fabric_event_type"/>
+                <field name="certificate_valid_until" invisible="fabric_event_type != 'quality_certificate_recorded'"/>
             </field>
             <xpath expr="//field[@name='event_json']" position="after">
                 <separator string="Hyperledger Fabric"/>
@@ -15,6 +16,10 @@
                 <field name="fabric_validation_code" invisible="fabric_state not in ['valid', 'invalid']"/>
                 <field name="fabric_confirmed_at" invisible="not fabric_confirmed_at"/>
                 <field name="fabric_error" invisible="not fabric_error"/>
+                <field name="certificate_revocation_state" invisible="not certificate_revocation_state"/>
+                <button name="action_revoke_fabric_certificate" type="object" string="Solicitar revocación / Reintentar"
+                        invisible="fabric_event_type != 'quality_certificate_recorded' or fabric_state != 'valid'"
+                        groups="stock.group_stock_manager" confirm="¿Solicitar la revocación de este certificado en Fabric?"/>
                 <button name="action_queue_fabric_evidence" type="object" string="Poner en cola / Reintentar"
                         invisible="fabric_state not in ['local', 'failed']" groups="stock.group_stock_manager"/>
             </xpath>

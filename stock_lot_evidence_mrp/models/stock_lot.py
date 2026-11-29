@@ -4,6 +4,9 @@ from odoo import api, fields, models
 class StockLot(models.Model):
     _inherit = "stock.lot"
 
+    def _public_fabric_job_source_domain(self):
+        return super()._public_fabric_job_source_domain() | fields.Domain("mrp_production_id", "!=", False)
+
     nexblo_move_line_ids = fields.One2many("stock.move.line", "lot_id", readonly=True)
     nexblo_input_lot_ids = fields.Many2many(
         "stock.lot", "nexblo_mrp_input_lot_rel", "lot_id", "input_lot_id",
